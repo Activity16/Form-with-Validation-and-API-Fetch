@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Accessible Form with JS Validation</title>
+<style>
+  body { font-family: Arial, sans-serif; margin: 20px; }
+  form { max-width: 400px; }
+  .error { color: red; font-size: 0.9em; margin-top: 4px; }
+  .success { color: green; font-size: 1em; margin-top: 10px; }
+  input, button { display: block; width: 100%; margin-bottom: 10px; padding: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Sign Up Form</h1>
+<form id="signupForm" novalidate>
+  <label for="name">Full Name:</label>
+  <input type="text" id="name" name="name" required>
+  <div class="error" id="nameError"></div>
+
+  <label for="email">Email Address:</label>
+  <input type="email" id="email" name="email" required>
+  <div class="error" id="emailError"></div>
+
+  <label for="username">Username:</label>
+  <input type="text" id="username" name="username" required>
+  <div class="error" id="usernameError"></div>
+
+  <label for="password">Password:</label>
+  <input type="password" id="password" name="password" required minlength="6">
+  <div class="error" id="passwordError"></div>
+
+  <button type="submit">Submit</button>
+</form>
+
+<div id="apiResult" class="success"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const form = document.getElementById("signupForm");
+  const fields = [
+    { id: "name", errorId: "nameError", validate: value => value.trim() !== "" },
+    { id: "email", errorId: "emailError", validate: value => /\S+@\S+\.\S+/.test(value) },
+    { id: "username", errorId: "usernameError", validate: value => value.trim() !== "" },
+    { id: "password", errorId: "passwordError", validate: value => value.trim().length >= 6 }
+  ];
+
+  // Clear error when user starts typing
+  fields.forEach(field => {
+    document.getElementById(field.id).addEventListener("input", () => {
+      document.getElementById(field.errorId).textContent = "";
+    });
+  });
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault(); // Stop form submission
+
+    let valid = true;
+
+    // Validate each field
+    fields.forEach(field => {
+      const input = document.getElementById(field.id);
+      if (!field.validate(input.value)) {
+        valid = false;
+        document.getElementById(field.errorId).textContent =
+          field.id === "email" ? "Please enter a valid email address." :
+          field.id === "password" ? "Password must be at least 6 characters." :
+          "This field is required.";
+      }
+    });
+
+    if (!valid) return;
+
+    // Bonus: Fetch from public API
+    try {
+      const response = await fetch("https://api.chucknorris.io/jokes/random");
+      if (!response.ok) throw new Error(`HTTP error: ${response.status}`);
+      const data = await response.json();
+      document.getElementById("apiResult").textContent = `Random Joke: ${data.value}`;
+    } catch (error) {
+      document.getElementById("apiResult").textContent = `Error fetching joke: ${error.message}`;
+    }
+  });
+});
+</script>
+
+</body>
+</html>
